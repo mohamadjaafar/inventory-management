@@ -23,8 +23,19 @@ export default function RegisterPage() {
     const { data, error } = await supabase.auth.signUp({
       email, password, options: { data: { full_name: fullName } }
     })
-    if (error) { setError(error.message); setLoading(false) }
-    else if (data.user) { router.push('/dashboard'); router.refresh() }
+    if (error) { setError(error.message); setLoading(false); return }
+    if (data.session) {
+      router.push('/dashboard'); router.refresh()
+    } else if (data.user) {
+      // Email confirmation required — sign in immediately
+      const { data: signInData, error: signInError } = await supabase.auth.signInWithPassword({ email, password })
+      if (signInError) {
+        setError('Account created! Please check your email to confirm, then sign in.')
+        setLoading(false)
+      } else if (signInData.session) {
+        router.push('/dashboard'); router.refresh()
+      }
+    }
   }
 
   return (
